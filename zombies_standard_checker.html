@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphing Lines &amp; Killing Zombies — Standard Form Checker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --accent: #e94560;
+    --green: #4ecca3;
+    --locked-bg: #0a2a1a;
+    --text: #eaeaea;
+    --muted: #8892a4;
+    --slot-bg: #222845;
+    --slot-border: #3a3f5c;
+    --drag-bg: #2a1a3e;
+    --drag-border: #6a4f8a;
+    --hover-border: #e94560;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .container { max-width: 620px; margin: 0 auto; }
+
+  h1 {
+    font-family: 'Creepster', cursive;
+    font-size: 1.8rem;
+    text-align: center;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-bottom: 16px;
+  }
+
+  .instructions {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    border-left: 4px solid var(--accent);
+    color: var(--muted);
+  }
+  .instructions strong { color: var(--text); }
+
+  .score-label {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--slot-bg);
+    border-radius: 4px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #3bd4a1);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* === ZOMBIE GRID === */
+  .zombie-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .zombie-slot {
+    background: var(--slot-bg);
+    border: 2px dashed var(--slot-border);
+    border-radius: 10px;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 4px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .zombie-slot .slot-num {
+    font-family: 'Creepster', cursive;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .zombie-slot.drag-over {
+    border-color: var(--hover-border);
+    background: rgba(233, 69, 96, 0.08);
+  }
+
+  .zombie-slot.has-eq {
+    border-style: solid;
+    border-color: var(--drag-border);
+    background: var(--drag-bg);
+  }
+
+  .zombie-slot.locked {
+    border-color: var(--green) !important;
+    background: var(--locked-bg) !important;
+    border-style: solid !important;
+  }
+  .zombie-slot.locked .slot-num { color: var(--green); }
+
+  .zombie-slot.wrong {
+    animation: shake 0.35s ease;
+    border-color: var(--accent) !important;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-3px); }
+    40% { transform: translateX(3px); }
+    60% { transform: translateX(-2px); }
+    80% { transform: translateX(2px); }
+  }
+
+  .slot-eq-text {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .zombie-slot.locked .slot-eq-text { color: var(--green); }
+
+  .slot-lock {
+    display: none;
+    font-size: 0.7rem;
+    position: absolute;
+    top: 3px;
+    right: 5px;
+  }
+  .zombie-slot.locked .slot-lock { display: block; }
+
+  .slot-clear {
+    display: none;
+    font-size: 0.65rem;
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    background: rgba(0,0,0,0.3);
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+  }
+  .zombie-slot.has-eq:not(.locked) .slot-clear { display: block; }
+  .slot-clear:hover { color: var(--accent); }
+
+  /* === EQUATION BANK === */
+  .eq-bank-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .eq-bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 18px;
+    min-height: 40px;
+    padding: 8px;
+    background: var(--card);
+    border-radius: 10px;
+  }
+
+  .eq-chip {
+    background: var(--drag-bg);
+    border: 2px solid var(--drag-border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: grab;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .eq-chip:active { cursor: grabbing; }
+  .eq-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .eq-chip.placed { opacity: 0.25; pointer-events: none; }
+  .eq-chip.dragging { opacity: 0.5; }
+
+  /* === TOUCH DRAG GHOST === */
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    background: var(--drag-bg);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    display: none;
+  }
+
+  /* === BUTTONS === */
+  .btn-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .btn {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-check { background: var(--accent); color: #fff; }
+  .btn-check:hover { background: #d13350; transform: translateY(-1px); }
+  .btn-check:disabled { background: #555; cursor: default; transform: none; }
+  .btn-reset { background: var(--card); color: var(--muted); border: 2px solid var(--slot-border); flex: 0.4; }
+  .btn-reset:hover { border-color: var(--accent); color: var(--text); }
+
+  .status {
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .status.feedback { background: var(--card); color: var(--muted); }
+  .status.win {
+    background: rgba(78, 204, 163, 0.15);
+    color: var(--green);
+    font-family: 'Creepster', cursive;
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 500px) {
+    .zombie-grid { grid-template-columns: repeat(3, 1fr); }
+    h1 { font-size: 1.5rem; }
+    .eq-chip { font-size: 0.7rem; padding: 5px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Killing Zombies</h1>
+  <p class="subtitle">Standard Form — Answer Checker</p>
+
+  <div class="instructions">
+    <strong>Drag each equation</strong> from the bank into the zombie slot it kills.
+    Hit <strong>Check</strong> to lock in 2 correct matches per round.
+  </div>
+
+  <div class="score-label"><span id="lockedCount">0</span> / 12 locked</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="zombie-grid" id="zombieGrid"></div>
+
+  <div class="eq-bank-label">Equation Bank</div>
+  <div class="eq-bank" id="eqBank"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-check" id="checkBtn" onclick="checkAnswers()">Check Answers</button>
+    <button class="btn btn-reset" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="status feedback" id="status">Drag equations into zombie slots, then hit Check.</div>
+</div>
+
+<div class="drag-ghost" id="dragGhost"></div>
+
+<script>
+// Answer key: zombie grid position (0-11) → equation string
+const ANSWER_KEY = [
+  "x−y = −12",
+  "2x+y = −14",
+  "4x+y = 16",
+  "x+4y = 12",
+  "3x+13y = −39",
+  "2x+y = 8",
+  "2x−y = −12",
+  "4x−y = 20",
+  "x−2y = 2",
+  "3x+7y = −42",
+  "x+y = 20",
+  "3x−2y = 24"
+];
+
+// Equations in student worksheet order (shuffled)
+const EQ_BANK = [
+  "3x−2y = 24",
+  "x−y = −12",
+  "x+y = 20",
+  "x+4y = 12",
+  "2x+y = −14",
+  "2x−y = −12",
+  "3x+13y = −39",
+  "2x+y = 8",
+  "4x+y = 16",
+  "x−2y = 2",
+  "4x−y = 20",
+  "3x+7y = −42"
+];
+
+let slotAssignments = new Array(12).fill(null); // slot index → equation string or null
+let lockedSlots = new Array(12).fill(false);
+
+// Drag state
+let dragSource = null; // { type: 'bank'|'slot', eq: string, slotIdx?: number }
+let touchDragActive = false;
+
+function normalize(eq) {
+  return eq.replace(/\s+/g, '').replace(/−/g, '-').replace(/–/g, '-').toLowerCase();
+}
+
+function buildUI() {
+  buildGrid();
+  buildBank();
+  updatePlacedState();
+}
+
+function buildGrid() {
+  const grid = document.getElementById('zombieGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'zombie-slot' + (lockedSlots[i] ? ' locked has-eq' : (slotAssignments[i] ? ' has-eq' : ''));
+    slot.id = `slot-${i}`;
+    slot.dataset.idx = i;
+
+    let inner = `<span class="slot-num">${i + 1}</span>`;
+    if (slotAssignments[i]) {
+      inner += `<span class="slot-eq-text">${slotAssignments[i]}</span>`;
+      inner += `<span class="slot-lock">🔒</span>`;
+      inner += `<span class="slot-clear" data-idx="${i}" onclick="clearSlot(${i})">&times;</span>`;
+    }
+    slot.innerHTML = inner;
+
+    if (!lockedSlots[i]) {
+      // Drop target events
+      slot.addEventListener('dragover', onDragOver);
+      slot.addEventListener('dragleave', onDragLeave);
+      slot.addEventListener('drop', onDrop);
+      // If has eq, make it draggable (to move to another slot)
+      if (slotAssignments[i]) {
+        slot.draggable = true;
+        slot.addEventListener('dragstart', (e) => {
+          dragSource = { type: 'slot', eq: slotAssignments[i], slotIdx: i };
+          slot.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        slot.addEventListener('dragend', () => { slot.classList.remove('dragging'); });
+      }
+    }
+
+    grid.appendChild(slot);
+  }
+}
+
+function buildBank() {
+  const bank = document.getElementById('eqBank');
+  bank.innerHTML = '';
+  EQ_BANK.forEach((eq) => {
+    const chip = document.createElement('div');
+    chip.className = 'eq-chip';
+    chip.id = `chip-${normalize(eq)}`;
+    chip.textContent = eq;
+    chip.draggable = true;
+
+    chip.addEventListener('dragstart', (e) => {
+      dragSource = { type: 'bank', eq: eq };
+      chip.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    chip.addEventListener('dragend', () => { chip.classList.remove('dragging'); });
+
+    // Touch events
+    chip.addEventListener('touchstart', onTouchStart, { passive: false });
+    chip.addEventListener('touchmove', onTouchMove, { passive: false });
+    chip.addEventListener('touchend', onTouchEnd, { passive: false });
+
+    bank.appendChild(chip);
+  });
+  updatePlacedState();
+}
+
+function updatePlacedState() {
+  const placedEqs = slotAssignments.filter(Boolean).map(normalize);
+  EQ_BANK.forEach(eq => {
+    const chip = document.getElementById(`chip-${normalize(eq)}`);
+    if (chip) {
+      chip.classList.toggle('placed', placedEqs.includes(normalize(eq)));
+    }
+  });
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e) {
+  e.preventDefault();
+  const slot = e.currentTarget;
+  slot.classList.remove('drag-over');
+  const idx = parseInt(slot.dataset.idx);
+  if (lockedSlots[idx] || !dragSource) return;
+
+  const incomingEq = dragSource.eq;
+
+  // If dropping from another slot, clear that slot
+  if (dragSource.type === 'slot' && dragSource.slotIdx !== undefined) {
+    if (dragSource.slotIdx === idx) return; // same slot
+    // If target has an eq, swap
+    const targetEq = slotAssignments[idx];
+    slotAssignments[dragSource.slotIdx] = targetEq;
+    slotAssignments[idx] = incomingEq;
+  } else {
+    // From bank: if slot already has eq, send that one back
+    slotAssignments[idx] = incomingEq;
+  }
+
+  dragSource = null;
+  buildGrid();
+  updatePlacedState();
+}
+
+// === TOUCH DRAG SUPPORT ===
+let touchDragEq = null;
+let touchDragChip = null;
+
+function onTouchStart(e) {
+  const chip = e.currentTarget;
+  if (chip.classList.contains('placed')) return;
+  e.preventDefault();
+  touchDragActive = true;
+  touchDragEq = chip.textContent;
+  touchDragChip = chip;
+  dragSource = { type: 'bank', eq: touchDragEq };
+
+  const ghost = document.getElementById('dragGhost');
+  ghost.textContent = touchDragEq;
+  ghost.style.display = 'block';
+  const t = e.touches[0];
+  ghost.style.left = (t.clientX - 40) + 'px';
+  ghost.style.top = (t.clientY - 20) + 'px';
+  chip.classList.add('dragging');
+}
+
+function onTouchMove(e) {
+  if (!touchDragActive) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const ghost = document.getElementById('dragGhost');
+  ghost.style.left = (t.clientX - 40) + 'px';
+  ghost.style.top = (t.clientY - 20) + 'px';
+
+  // Highlight slot under finger
+  document.querySelectorAll('.zombie-slot').forEach(s => s.classList.remove('drag-over'));
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (el) {
+    const slot = el.closest('.zombie-slot');
+    if (slot && !lockedSlots[parseInt(slot.dataset.idx)]) {
+      slot.classList.add('drag-over');
+    }
+  }
+}
+
+function onTouchEnd(e) {
+  if (!touchDragActive) return;
+  touchDragActive = false;
+  const ghost = document.getElementById('dragGhost');
+  ghost.style.display = 'none';
+  if (touchDragChip) touchDragChip.classList.remove('dragging');
+
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (el) {
+    const slot = el.closest('.zombie-slot');
+    if (slot) {
+      const idx = parseInt(slot.dataset.idx);
+      if (!lockedSlots[idx]) {
+        slotAssignments[idx] = touchDragEq;
+        buildGrid();
+        updatePlacedState();
+      }
+    }
+  }
+  document.querySelectorAll('.zombie-slot').forEach(s => s.classList.remove('drag-over'));
+  dragSource = null;
+  touchDragEq = null;
+  touchDragChip = null;
+}
+
+function clearSlot(idx) {
+  if (lockedSlots[idx]) return;
+  slotAssignments[idx] = null;
+  buildGrid();
+  updatePlacedState();
+}
+
+function checkAnswers() {
+  const newCorrect = [];
+  const wrongSlots = [];
+
+  for (let i = 0; i < 12; i++) {
+    if (lockedSlots[i]) continue;
+    if (!slotAssignments[i]) continue;
+    if (normalize(slotAssignments[i]) === normalize(ANSWER_KEY[i])) {
+      newCorrect.push(i);
+    } else {
+      wrongSlots.push(i);
+    }
+  }
+
+  // Lock up to 2
+  let lockedThisRound = 0;
+  for (const idx of newCorrect) {
+    if (lockedThisRound >= 2) break;
+    lockedSlots[idx] = true;
+    lockedThisRound++;
+  }
+
+  // Rebuild to show locked state
+  buildGrid();
+  updatePlacedState();
+
+  // Shake wrong ones
+  wrongSlots.forEach(idx => {
+    const slot = document.getElementById(`slot-${idx}`);
+    if (slot) slot.classList.add('wrong');
+  });
+  setTimeout(() => {
+    wrongSlots.forEach(idx => {
+      const slot = document.getElementById(`slot-${idx}`);
+      if (slot) slot.classList.remove('wrong');
+    });
+  }, 600);
+
+  // Update progress
+  const totalLocked = lockedSlots.filter(Boolean).length;
+  document.getElementById('lockedCount').textContent = totalLocked;
+  document.getElementById('progressFill').style.width = `${(totalLocked / 12) * 100}%`;
+
+  const status = document.getElementById('status');
+  if (totalLocked === 12) {
+    status.className = 'status win';
+    status.textContent = '🧟 All Zombies Eliminated! 🧟';
+    document.getElementById('checkBtn').disabled = true;
+  } else if (lockedThisRound > 0) {
+    status.className = 'status feedback';
+    status.textContent = `🔒 Locked in ${lockedThisRound}! ${12 - totalLocked} zombies remaining.`;
+  } else if (wrongSlots.length > 0) {
+    status.className = 'status feedback';
+    status.textContent = `No new matches. ${12 - totalLocked} zombies remaining — try again!`;
+  } else {
+    status.className = 'status feedback';
+    status.textContent = 'Fill more slots and try again.';
+  }
+}
+
+function resetAll() {
+  slotAssignments = new Array(12).fill(null);
+  lockedSlots = new Array(12).fill(false);
+  document.getElementById('lockedCount').textContent = '0';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('checkBtn').disabled = false;
+  const status = document.getElementById('status');
+  status.className = 'status feedback';
+  status.textContent = 'Drag equations into zombie slots, then hit Check.';
+  buildUI();
+}
+
+buildUI();
+</script>
+</body>
+</html>

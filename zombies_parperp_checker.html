@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphing Lines &amp; Killing Zombies — Parallel &amp; Perpendicular Checker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=DM+Sans:wght@400;500;600;700&display=swap');
+  :root{--bg:#1a1a2e;--card:#16213e;--accent:#e94560;--green:#4ecca3;--locked-bg:#0a2a1a;--text:#eaeaea;--muted:#8892a4;--slot-bg:#222845;--slot-border:#3a3f5c;--drag-bg:#2a1a3e;--drag-border:#6a4f8a;--hover-border:#e94560}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:16px;user-select:none;-webkit-user-select:none}
+  .container{max-width:640px;margin:0 auto}
+  h1{font-family:'Creepster',cursive;font-size:1.7rem;text-align:center;color:var(--accent);letter-spacing:2px;margin-bottom:2px}
+  .subtitle{text-align:center;color:var(--muted);font-size:0.82rem;margin-bottom:16px}
+  .instructions{background:var(--card);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:0.85rem;line-height:1.5;border-left:4px solid var(--accent);color:var(--muted)}
+  .instructions strong{color:var(--text)}
+  .score-label{text-align:center;font-size:0.82rem;color:var(--muted);margin-bottom:5px}
+  .progress-bar{width:100%;height:8px;background:var(--slot-bg);border-radius:4px;margin-bottom:14px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--green),#3bd4a1);border-radius:4px;transition:width .5s ease;width:0%}
+  .zombie-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+  .zombie-slot{background:var(--slot-bg);border:2px dashed var(--slot-border);border-radius:10px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 3px;transition:all .2s;position:relative}
+  .zombie-slot .slot-num{font-family:'Creepster',cursive;font-size:1.1rem;color:var(--accent);margin-bottom:3px}
+  .zombie-slot.drag-over{border-color:var(--hover-border);background:rgba(233,69,96,.08)}
+  .zombie-slot.has-eq{border-style:solid;border-color:var(--drag-border);background:var(--drag-bg)}
+  .zombie-slot.locked{border-color:var(--green)!important;background:var(--locked-bg)!important;border-style:solid!important}
+  .zombie-slot.locked .slot-num{color:var(--green)}
+  .zombie-slot.wrong{animation:shake .35s ease;border-color:var(--accent)!important}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+  .slot-eq-text{font-size:.65rem;font-weight:600;color:var(--text);text-align:center;line-height:1.25;word-break:break-word}
+  .zombie-slot.locked .slot-eq-text{color:var(--green)}
+  .slot-lock{display:none;font-size:.7rem;position:absolute;top:3px;right:5px}
+  .zombie-slot.locked .slot-lock{display:block}
+  .slot-clear{display:none;font-size:.65rem;position:absolute;top:2px;right:4px;cursor:pointer;color:var(--muted);background:rgba(0,0,0,.3);border-radius:50%;width:16px;height:16px;line-height:16px;text-align:center}
+  .zombie-slot.has-eq:not(.locked) .slot-clear{display:block}
+  .slot-clear:hover{color:var(--accent)}
+  .eq-bank-label{font-size:.82rem;color:var(--muted);margin-bottom:6px;text-align:center}
+  .eq-bank{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:18px;min-height:40px;padding:8px;background:var(--card);border-radius:10px}
+  .eq-chip{background:var(--drag-bg);border:2px solid var(--drag-border);border-radius:8px;padding:4px 7px;font-size:.68rem;font-weight:600;color:var(--text);cursor:grab;transition:all .15s;white-space:nowrap}
+  .eq-chip:active{cursor:grabbing}
+  .eq-chip:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .eq-chip.placed{opacity:.25;pointer-events:none}
+  .eq-chip.dragging{opacity:.5}
+  .chip-letter{color:var(--accent);font-weight:700;margin-right:3px}
+  .drag-ghost{position:fixed;pointer-events:none;z-index:1000;background:var(--drag-bg);border:2px solid var(--accent);border-radius:8px;padding:4px 7px;font-size:.68rem;font-weight:600;color:var(--text);font-family:'DM Sans',sans-serif;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5);display:none}
+  .btn-row{display:flex;gap:10px;margin-bottom:14px}
+  .btn{flex:1;padding:13px;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s}
+  .btn-check{background:var(--accent);color:#fff}
+  .btn-check:hover{background:#d13350;transform:translateY(-1px)}
+  .btn-check:disabled{background:#555;cursor:default;transform:none}
+  .btn-reset{background:var(--card);color:var(--muted);border:2px solid var(--slot-border);flex:.4}
+  .btn-reset:hover{border-color:var(--accent);color:var(--text)}
+  .status{text-align:center;padding:12px;border-radius:10px;font-weight:600;font-size:.92rem;min-height:42px;display:flex;align-items:center;justify-content:center}
+  .status.feedback{background:var(--card);color:var(--muted)}
+  .status.win{background:rgba(78,204,163,.15);color:var(--green);font-family:'Creepster',cursive;font-size:1.3rem;letter-spacing:1px}
+  @media(max-width:500px){.zombie-grid{grid-template-columns:repeat(3,1fr)}h1{font-size:1.4rem}.eq-chip{font-size:.62rem;padding:3px 5px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Killing Zombies</h1>
+  <p class="subtitle">Parallel &amp; Perpendicular Lines — Answer Checker</p>
+  <div class="instructions">
+    <strong>Drag each equation</strong> from the bank into the zombie slot it kills.
+    Hit <strong>Check</strong> to lock in 2 correct matches per round.
+  </div>
+  <div class="score-label"><span id="lockedCount">0</span> / 12 locked</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="zombie-grid" id="zombieGrid"></div>
+  <div class="eq-bank-label">Equation Bank</div>
+  <div class="eq-bank" id="eqBank"></div>
+  <div class="btn-row">
+    <button class="btn btn-check" id="checkBtn" onclick="checkAnswers()">Check Answers</button>
+    <button class="btn btn-reset" onclick="resetAll()">Reset</button>
+  </div>
+  <div class="status feedback" id="status">Drag equations into zombie slots, then hit Check.</div>
+</div>
+<div class="drag-ghost" id="dragGhost"></div>
+<script>
+// Answer key: zombie 1-12 → equation letter (from page 11)
+const ANSWER_KEY = ['A','L','I','J','E','H','D','G','B','F','K','C'];
+
+// Equation bank: letter + short description
+const EQ_BANK = [
+  {id:'A', short:'(−10,16) ∥ y=½x−4'},
+  {id:'B', short:'(3,5) ⊥ y=⅓x+2'},
+  {id:'C', short:'(−4,0) ⊥ y=−2x'},
+  {id:'D', short:'(−20,4) ⊥ y=x+5'},
+  {id:'E', short:'(14,−4) ∥ y=5x+12'},
+  {id:'F', short:'(−1,16) ⊥ y=5x−2'},
+  {id:'G', short:'(20,−4) ∥ y=x+7'},
+  {id:'H', short:'(13,14) ⊥ y=⅔x+1'},
+  {id:'I', short:'(2,−14) ∥ y=⅓x−9'},
+  {id:'J', short:'(7,2) ∥ y=−⁴⁄₃x+12'},
+  {id:'K', short:'(3,17) ⊥ y=−3x'},
+  {id:'L', short:'(0,2) ⊥ y=4x−8'},
+];
+
+let slotAssignments = new Array(12).fill(null);
+let lockedSlots = new Array(12).fill(false);
+let dragSource = null;
+let touchDragActive = false, touchDragId = null, touchDragChip = null;
+
+function normalize(v) { return typeof v === 'string' ? v.charAt(0) : (v && v.id ? v.id : ''); }
+
+function buildUI() { buildGrid(); buildBank(); updatePlacedState(); }
+
+function buildGrid() {
+  const grid = document.getElementById('zombieGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'zombie-slot' + (lockedSlots[i] ? ' locked has-eq' : (slotAssignments[i] ? ' has-eq' : ''));
+    slot.id = `slot-${i}`;
+    slot.dataset.idx = i;
+    let inner = `<span class="slot-num">${i+1}</span>`;
+    if (slotAssignments[i]) {
+      const eq = EQ_BANK.find(e => e.id === slotAssignments[i]);
+      inner += `<span class="slot-eq-text"><span style="color:var(--accent);font-weight:700">${eq.id}</span> ${eq.short}</span>`;
+      inner += `<span class="slot-lock">🔒</span>`;
+      inner += `<span class="slot-clear" onclick="clearSlot(${i})">&times;</span>`;
+    }
+    slot.innerHTML = inner;
+    if (!lockedSlots[i]) {
+      slot.addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('drag-over'); });
+      slot.addEventListener('dragleave', e => e.currentTarget.classList.remove('drag-over'));
+      slot.addEventListener('drop', onDrop);
+      if (slotAssignments[i]) {
+        slot.draggable = true;
+        slot.addEventListener('dragstart', e => {
+          dragSource = { type:'slot', id: slotAssignments[i], slotIdx: i };
+          e.dataTransfer.effectAllowed = 'move';
+        });
+      }
+    }
+    grid.appendChild(slot);
+  }
+}
+
+function buildBank() {
+  const bank = document.getElementById('eqBank');
+  bank.innerHTML = '';
+  EQ_BANK.forEach(eq => {
+    const chip = document.createElement('div');
+    chip.className = 'eq-chip';
+    chip.id = `chip-${eq.id}`;
+    chip.innerHTML = `<span class="chip-letter">${eq.id}</span>${eq.short}`;
+    chip.dataset.eqid = eq.id;
+    chip.draggable = true;
+    chip.addEventListener('dragstart', e => {
+      dragSource = { type:'bank', id: eq.id };
+      chip.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    chip.addEventListener('dragend', () => chip.classList.remove('dragging'));
+    chip.addEventListener('touchstart', onTouchStart, { passive: false });
+    chip.addEventListener('touchmove', onTouchMove, { passive: false });
+    chip.addEventListener('touchend', onTouchEnd, { passive: false });
+    bank.appendChild(chip);
+  });
+  updatePlacedState();
+}
+
+function updatePlacedState() {
+  const placed = slotAssignments.filter(Boolean);
+  EQ_BANK.forEach(eq => {
+    const chip = document.getElementById(`chip-${eq.id}`);
+    if (chip) chip.classList.toggle('placed', placed.includes(eq.id));
+  });
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  const slot = e.currentTarget; slot.classList.remove('drag-over');
+  const idx = parseInt(slot.dataset.idx);
+  if (lockedSlots[idx] || !dragSource) return;
+  if (dragSource.type === 'slot' && dragSource.slotIdx !== undefined) {
+    if (dragSource.slotIdx === idx) return;
+    const tmp = slotAssignments[idx];
+    slotAssignments[dragSource.slotIdx] = tmp;
+    slotAssignments[idx] = dragSource.id;
+  } else { slotAssignments[idx] = dragSource.id; }
+  dragSource = null; buildGrid(); updatePlacedState();
+}
+
+function onTouchStart(e) {
+  const chip = e.currentTarget;
+  if (chip.classList.contains('placed')) return;
+  e.preventDefault();
+  touchDragActive = true;
+  touchDragId = chip.dataset.eqid;
+  touchDragChip = chip;
+  const eq = EQ_BANK.find(x => x.id === touchDragId);
+  const ghost = document.getElementById('dragGhost');
+  ghost.textContent = eq.id + ': ' + eq.short;
+  ghost.style.display = 'block';
+  const t = e.touches[0];
+  ghost.style.left = (t.clientX - 50) + 'px';
+  ghost.style.top = (t.clientY - 20) + 'px';
+  chip.classList.add('dragging');
+}
+
+function onTouchMove(e) {
+  if (!touchDragActive) return;
+  e.preventDefault();
+  const t = e.touches[0];
+  const ghost = document.getElementById('dragGhost');
+  ghost.style.left = (t.clientX - 50) + 'px';
+  ghost.style.top = (t.clientY - 20) + 'px';
+  document.querySelectorAll('.zombie-slot').forEach(s => s.classList.remove('drag-over'));
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (el) { const s = el.closest('.zombie-slot'); if (s && !lockedSlots[parseInt(s.dataset.idx)]) s.classList.add('drag-over'); }
+}
+
+function onTouchEnd(e) {
+  if (!touchDragActive) return;
+  touchDragActive = false;
+  document.getElementById('dragGhost').style.display = 'none';
+  if (touchDragChip) touchDragChip.classList.remove('dragging');
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  if (el) { const s = el.closest('.zombie-slot'); if (s) { const idx = parseInt(s.dataset.idx); if (!lockedSlots[idx]) { slotAssignments[idx] = touchDragId; buildGrid(); updatePlacedState(); }}}
+  document.querySelectorAll('.zombie-slot').forEach(s => s.classList.remove('drag-over'));
+  dragSource = null; touchDragId = null; touchDragChip = null;
+}
+
+function clearSlot(idx) { if (lockedSlots[idx]) return; slotAssignments[idx] = null; buildGrid(); updatePlacedState(); }
+
+function checkAnswers() {
+  const newCorrect = [], wrongSlots = [];
+  for (let i = 0; i < 12; i++) {
+    if (lockedSlots[i] || !slotAssignments[i]) continue;
+    if (slotAssignments[i] === ANSWER_KEY[i]) newCorrect.push(i);
+    else wrongSlots.push(i);
+  }
+  let n = 0;
+  for (const idx of newCorrect) { if (n >= 2) break; lockedSlots[idx] = true; n++; }
+  buildGrid(); updatePlacedState();
+  wrongSlots.forEach(i => { const s = document.getElementById(`slot-${i}`); if (s) s.classList.add('wrong'); });
+  setTimeout(() => wrongSlots.forEach(i => { const s = document.getElementById(`slot-${i}`); if (s) s.classList.remove('wrong'); }), 600);
+  const total = lockedSlots.filter(Boolean).length;
+  document.getElementById('lockedCount').textContent = total;
+  document.getElementById('progressFill').style.width = `${(total/12)*100}%`;
+  const status = document.getElementById('status');
+  if (total === 12) { status.className = 'status win'; status.textContent = '🧟 All Zombies Eliminated! 🧟'; document.getElementById('checkBtn').disabled = true; }
+  else if (n > 0) { status.className = 'status feedback'; status.textContent = `🔒 Locked in ${n}! ${12-total} zombies remaining.`; }
+  else if (wrongSlots.length > 0) { status.className = 'status feedback'; status.textContent = `No new matches. ${12-total} zombies remaining — try again!`; }
+  else { status.className = 'status feedback'; status.textContent = 'Fill more slots and try again.'; }
+}
+
+function resetAll() {
+  slotAssignments = new Array(12).fill(null);
+  lockedSlots = new Array(12).fill(false);
+  document.getElementById('lockedCount').textContent = '0';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('checkBtn').disabled = false;
+  document.getElementById('status').className = 'status feedback';
+  document.getElementById('status').textContent = 'Drag equations into zombie slots, then hit Check.';
+  buildUI();
+}
+
+buildUI();
+</script>
+</body>
+</html>

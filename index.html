@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graphing Lines &amp; Killing Zombies — Checkers</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --accent: #e94560;
+    --green: #4ecca3;
+    --text: #eaeaea;
+    --muted: #8892a4;
+    --slot-bg: #222845;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .container {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-family: 'Creepster', cursive;
+    font-size: 2.2rem;
+    text-align: center;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-bottom: 32px;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 2px solid var(--slot-bg);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(233, 69, 96, 0.15);
+  }
+
+  .card-icon {
+    font-size: 2.2rem;
+    line-height: 1;
+  }
+
+  .card-title {
+    font-family: 'Creepster', cursive;
+    font-size: 1.15rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .card-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .card-tag {
+    display: inline-block;
+    background: var(--slot-bg);
+    color: var(--green);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 36px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 440px) {
+    .card-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Killing Zombies</h1>
+  <p class="subtitle">Answer Checkers — Pick Your Form</p>
+
+  <div class="card-grid">
+
+    <a class="card" href="zombies_si_checker.html">
+      <span class="card-icon">🧟</span>
+      <span class="card-title">Slope-Intercept</span>
+      <span class="card-desc">y = mx + b<br>12 equations, letters A–L</span>
+      <span class="card-tag">12 problems</span>
+    </a>
+
+    <a class="card" href="zombies_standard_checker.html">
+      <span class="card-icon">🧟‍♂️</span>
+      <span class="card-title">Standard Form</span>
+      <span class="card-desc">Ax + By = C<br>12 equations, no letters</span>
+      <span class="card-tag">12 problems</span>
+    </a>
+
+    <a class="card" href="zombies_pointslope_checker.html">
+      <span class="card-icon">🧟‍♀️</span>
+      <span class="card-title">Point-Slope</span>
+      <span class="card-desc">y − y₁ = m(x − x₁)<br>12 equations, no letters</span>
+      <span class="card-tag">12 problems</span>
+    </a>
+
+    <a class="card" href="zombies_parperp_checker.html">
+      <span class="card-icon">⚔️</span>
+      <span class="card-title">Parallel &amp; Perp</span>
+      <span class="card-desc">∥ and ⊥ lines<br>12 equations, letters A–L</span>
+      <span class="card-tag">12 problems</span>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    Drag equations into zombie slots. Each check locks in 2 correct answers.<br>
+    Works on Chromebooks, tablets, and desktops.
+  </div>
+</div>
+</body>
+</html>
